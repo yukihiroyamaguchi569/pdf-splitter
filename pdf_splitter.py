@@ -41,7 +41,7 @@ def split_pdf(input_path):
             writer = PdfWriter()
             writer.add_page(reader.pages[page_num])
             
-            output_filename = output_dir / f"{input_file.stem}_page_{page_num + 1:03d}.pdf"
+            output_filename = output_dir / f"{input_file.stem}_{page_num + 1:03d}.pdf"
             
             with open(output_filename, 'wb') as output_file:
                 writer.write(output_file)
