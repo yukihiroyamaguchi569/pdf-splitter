@@ -2,11 +2,9 @@
 
 ## はじめに
 
-こんにちは！今回は、MacでPDFファイルを1ページごとに分割できる便利なツールを作ってみました。
+こんにちは、ヤマグチです！NOTEから今年のまとめが来て、今年は1本もNOTEを書いていないことに気づきました。さすがに0は寂しいので、急いで1本書きました！
 
-「複数ページのPDFから特定のページだけを取り出したい」「1ページずつ別々のファイルにしたい」そんな経験、ありませんか？
-
-Adobe Acrobatなどの有料ソフトを使えば簡単にできますが、もっと手軽に、しかも無料でできる方法があります！
+「複数ページのPDFから特定のページだけを取り出したい」「1ページずつ別々のファイルにしたい」そんな経験、ありませんか？Adobe Acrobatなどの有料ソフトを使えば簡単にできますが、もっと手軽に、しかも無料でできる方法があります！
 
 今回はMacの「Automator」という標準アプリを使って、**右クリックだけでPDFを分割できるツール**を作ってみました。
 
@@ -38,10 +36,23 @@ Spotlight（⌘ + Space）で「ターミナル」と検索して開きます。
 
 ### 2. 作業フォルダを作成
 
+好きな場所に作業フォルダを作成します。ここでは例として「書類」フォルダに作成しますが、お好みの場所でOKです。
+
 ```bash
-# デスクトップに作業フォルダを作成
-mkdir ~/Desktop/PDF分解ツール
-cd ~/Desktop/PDF分解ツール
+# 書類フォルダに作業フォルダを作成（例）
+mkdir ~/Documents/PDF分解ツール
+cd ~/Documents/PDF分解ツール
+
+# もしくはデスクトップに作成する場合
+# mkdir ~/Desktop/PDF分解ツール
+# cd ~/Desktop/PDF分解ツール
+```
+
+**💡 ヒント**: `pwd`コマンドを実行すると、現在いるフォルダの絶対パスが表示されます。このパスを後で使うのでメモしておきましょう！
+
+```bash
+pwd
+# 例: /Users/あなたの名前/Documents/PDF分解ツール
 ```
 
 ### 3. Python仮想環境を作成
@@ -86,43 +97,43 @@ def split_pdf(input_path):
     except ImportError:
         os.system(f'osascript -e \'display dialog "pypdfライブラリがインストールされていません。" buttons {{"OK"}} default button 1 with icon stop\'')
         return False
-    
+  
     input_file = Path(input_path)
-    
+  
     if not input_file.exists():
         os.system(f'osascript -e \'display dialog "ファイルが見つかりません" buttons {{"OK"}} default button 1 with icon stop\'')
         return False
-    
+  
     if input_file.suffix.lower() != '.pdf':
         os.system(f'osascript -e \'display dialog "PDFファイルを選択してください" buttons {{"OK"}} default button 1 with icon stop\'')
         return False
-    
+  
     # 出力先ディレクトリ
     output_dir = input_file.parent / f"{input_file.stem}_pages"
     output_dir.mkdir(parents=True, exist_ok=True)
-    
+  
     try:
         reader = PdfReader(input_file)
         total_pages = len(reader.pages)
-        
+      
         # 各ページを保存
         for page_num in range(total_pages):
             writer = PdfWriter()
             writer.add_page(reader.pages[page_num])
-            
+          
             output_filename = output_dir / f"{input_file.stem}_page_{page_num + 1:03d}.pdf"
-            
+          
             with open(output_filename, 'wb') as output_file:
                 writer.write(output_file)
-        
+      
         # 完了通知
         os.system(f'osascript -e \'display notification "{total_pages}ページを分割しました" with title "PDF分割完了" subtitle "{input_file.name}"\'')
-        
+      
         # Finderで出力フォルダを開く
         os.system(f'open "{output_dir}"')
-        
+      
         return True
-        
+      
     except Exception as e:
         error_msg = str(e).replace("'", "\\'").replace('"', '\\"')
         os.system(f'osascript -e \'display dialog "エラーが発生しました" buttons {{"OK"}} default button 1 with icon stop\'')
@@ -134,7 +145,7 @@ def main():
     if len(sys.argv) < 2:
         print("使い方: python pdf_splitter.py <PDFファイルのパス>")
         sys.exit(1)
-    
+  
     for pdf_file in sys.argv[1:]:
         if os.path.exists(pdf_file):
             split_pdf(pdf_file)
@@ -183,11 +194,22 @@ Spotlight（⌘ + Space）で「Automator」と検索して開きます。
 ```bash
 for f in "$@"
 do
-    ~/Desktop/PDF分解ツール/venv/bin/python3 ~/Desktop/PDF分解ツール/pdf_splitter.py "$f"
+    /Users/あなたの名前/Documents/PDF分解ツール/venv/bin/python3 /Users/あなたの名前/Documents/PDF分解ツール/pdf_splitter.py "$f"
 done
 ```
 
-**⚠️ 注意**: パスは自分の環境に合わせて変更してください。デスクトップ以外に作成した場合は、そのパスを指定します。
+**⚠️ 重要**: `あなたの名前`と `Documents`の部分は、**手順2でメモした絶対パス**に置き換えてください。
+
+例えば、`pwd`コマンドで `/Users/tanaka/Documents/PDF分解ツール` と表示された場合：
+
+```bash
+for f in "$@"
+do
+    /Users/tanaka/Documents/PDF分解ツール/venv/bin/python3 /Users/tanaka/Documents/PDF分解ツール/pdf_splitter.py "$f"
+done
+```
+
+デスクトップに作成した場合は `Desktop` に、書類フォルダに作成した場合は `Documents` になります。
 
 ### 7. 保存
 
@@ -228,19 +250,29 @@ done
 ### Quick Actionが表示されない場合
 
 **システム設定を確認**
+
 1. システム設定 → プライバシーとセキュリティ → 拡張機能 → Finder
 2. Automatorが有効になっているか確認
 
 ### エラーが発生する場合
 
 **パスの確認**
+
 - Automatorのシェルスクリプト内のパスが正しいか確認してください
-- `pwd`コマンドで作業ディレクトリの絶対パスを確認できます
+- ターミナルで作業フォルダに移動して、`pwd`コマンドで絶対パスを確認できます
 
 **ライブラリの確認**
+
+作業フォルダに移動してから確認します：
+
 ```bash
-cd ~/Desktop/PDF分解ツール
+# 作業フォルダに移動（パスは自分の環境に合わせて変更）
+cd ~/Documents/PDF分解ツール
+
+# 仮想環境をアクティベート
 source venv/bin/activate
+
+# pypdfがインストールされているか確認
 pip list | grep pypdf
 ```
 
@@ -276,5 +308,5 @@ PDF操作でお困りの方の参考になれば嬉しいです。
 もし役に立ったら、スキやフォローをいただけると嬉しいです 😊
 
 ## タグ
-#Mac #PDF #Automator #Python #便利ツール #作業効率化
 
+#Mac #PDF #Automator #Python #便利ツール #作業効率化
